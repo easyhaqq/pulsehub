@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { readSession } from '../session';
 
 export interface AuthRequest extends Request {
   userId?: number;
@@ -6,20 +7,18 @@ export interface AuthRequest extends Request {
 }
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
-  const session = req.cookies?.pulsehub_session;
-  if (!session) {
+  const cookie = req.cookies?.pulsehub_session;
+  if (!cookie) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  try {
-    // Simple signed session: "userId:username:timestamp"
-    const [userId, username] = Buffer.from(session, 'base64').toString().split(':');
-    if (!userId || !username) throw new Error('Invalid session');
-    req.userId = parseInt(userId);
-    req.username = username;
-    next();
-  } catch {
+  const session = readSession(cookie);
+  if (!session) {
     res.clearCookie('pulsehub_session');
     return res.status(401).json({ error: 'Invalid session' });
   }
+
+  req.userId = session.userId;
+  req.username = session.username;
+  next();
 }

@@ -255,7 +255,7 @@ This creates (or resets) the `admin` account with the `ADMIN_PASSWORD` set in `s
 
 ### Backend — `server/.env`
 
-Copy `server/.env.example` to `server/.env` and fill in your own values. Never commit `server/.env`.
+Copy `server/.env.example` to `server/.env` and fill in your own values. Never commit `server/.env`. Generate `COOKIE_SECRET` with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 ```env
 DB_HOST=localhost
@@ -264,6 +264,7 @@ DB_NAME=pulsehub
 DB_USER=postgres
 DB_PASSWORD=
 ADMIN_PASSWORD=
+COOKIE_SECRET=
 ```
 
 ### Frontend — `client/next.config.js`
@@ -641,6 +642,7 @@ DB_NAME=pulsehub
 DB_USER=postgres
 DB_PASSWORD=
 ADMIN_PASSWORD=
+COOKIE_SECRET=
 NODE_ENV=production
 ```
 
@@ -652,7 +654,7 @@ NEXT_PUBLIC_SITE_URL=https://yourdomain.com
 ### Production Checklist
 
 - [ ] Set a strong `ADMIN_PASSWORD` in `server/.env` and run the seed script
-- [ ] Set `secure: true` on cookies in `server/src/routes/auth.ts` (requires HTTPS)
+- [ ] Serve the site over HTTPS (login cookies are HTTPS-only when `NODE_ENV=production`)
 - [ ] Replace in-memory rate limiter store with Redis for persistence across restarts
 - [ ] Set `NODE_ENV=production` — Express automatically disables stack traces in error responses
 - [ ] Configure a reverse proxy (Nginx or Caddy) in front of both services
