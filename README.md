@@ -245,26 +245,25 @@ cd server
 npm run seed
 ```
 
-This creates the master admin account: **username:** `admin` / **password:** `admin123`
+This creates (or resets) the `admin` account with the `ADMIN_PASSWORD` set in `server/.env`. Fill in that file first: see [Configuration](#configuration).
 
-> **Security Warning:** Change this password immediately in any environment beyond your local machine. Run the seed script, then update the password hash in the database with a new bcrypt hash.
+> To change the admin password later, update `ADMIN_PASSWORD` and run the seed script again.
 
 ---
 
 ## Configuration
 
-### Backend — `server/src/db/pool.ts`
+### Backend — `server/.env`
 
-```typescript
-export const pool = new Pool({
-  host:     'localhost',
-  port:     5432,
-  database: 'pulsehub',
-  user:     'postgres',      // Your PostgreSQL username
-  password: 'your_password', // Your PostgreSQL password
-  max:      10,
-  idleTimeoutMillis: 30000,
-});
+Copy `server/.env.example` to `server/.env` and fill in your own values. Never commit `server/.env`.
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=pulsehub
+DB_USER=postgres
+DB_PASSWORD=
+ADMIN_PASSWORD=
 ```
 
 ### Frontend — `client/next.config.js`
@@ -406,7 +405,7 @@ All endpoints are prefixed with `/api`. The frontend proxies these transparently
 
 **Login request body:**
 ```json
-{ "username": "admin", "password": "admin123" }
+{ "username": "admin", "password": "<your ADMIN_PASSWORD>" }
 ```
 
 ### Posts
@@ -636,10 +635,13 @@ Select any text in the editor to reveal a floating toolbar with quick access to 
 
 Create `server/.env`:
 ```env
-PORT=5005
-DATABASE_URL=postgresql://user:password@localhost:5432/pulsehub
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=pulsehub
+DB_USER=postgres
+DB_PASSWORD=
+ADMIN_PASSWORD=
 NODE_ENV=production
-COOKIE_SECRET=your-very-long-random-secret-string-here
 ```
 
 Create `client/.env.local`:
@@ -649,7 +651,7 @@ NEXT_PUBLIC_SITE_URL=https://yourdomain.com
 
 ### Production Checklist
 
-- [ ] Change admin password from `admin123` to a strong password
+- [ ] Set a strong `ADMIN_PASSWORD` in `server/.env` and run the seed script
 - [ ] Set `secure: true` on cookies in `server/src/routes/auth.ts` (requires HTTPS)
 - [ ] Replace in-memory rate limiter store with Redis for persistence across restarts
 - [ ] Set `NODE_ENV=production` — Express automatically disables stack traces in error responses
@@ -685,7 +687,7 @@ The Express backend should **never** be directly exposed to the internet in prod
 **Fix:** Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` or use `cmd` instead of PowerShell.
 
 ### `password authentication failed for user "postgres"`
-**Cause:** Wrong database password in `server/src/db/pool.ts`.
+**Cause:** Wrong `DB_PASSWORD` in `server/.env`.
 **Fix:** Open pgAdmin → right-click your server → Properties → Connection tab to find your credentials. Or reset the password with `ALTER USER postgres WITH PASSWORD 'newpassword';` in pgAdmin's Query Tool.
 
 ### `Too many login attempts. Try again in 15 minutes.`
@@ -710,7 +712,7 @@ The Express backend should **never** be directly exposed to the internet in prod
 
 ### Backend not reachable from frontend
 **Cause:** The backend server is not running, or it crashed.
-**Fix:** Check Terminal 1 (the backend window). Look for error output. Common cause is a bad database password in `pool.ts`.
+**Fix:** Check Terminal 1 (the backend window). Look for error output. Common cause is a bad `DB_PASSWORD` in `server/.env`.
 
 ---
 
