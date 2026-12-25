@@ -1,9 +1,11 @@
 import bcrypt from 'bcrypt';
 import { pool } from '../db/pool';
+import { requireEnv } from '../env';
 
 async function seed() {
-  const hash = await bcrypt.hash('admin123', 12);
-  console.log('Password hash:', hash);
+  const password = requireEnv('ADMIN_PASSWORD');
+  if (password.length < 12) throw new Error('ADMIN_PASSWORD must be at least 12 characters.');
+  const hash = await bcrypt.hash(password, 12);
 
   await pool.query(
     `INSERT INTO users (username, password_hash) VALUES ($1, $2)
@@ -11,8 +13,11 @@ async function seed() {
     ['admin', hash]
   );
 
-  console.log('✅ Admin user seeded: admin / admin123');
+  console.log('✅ Admin user seeded: admin');
   await pool.end();
 }
 
-seed().catch(console.error);
+seed().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { pool } from '../db/pool';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import { createSession, SESSION_MAX_AGE_MS } from '../session';
 
 const router = Router();
 
@@ -30,13 +31,13 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     // Create session token
-    const sessionData = Buffer.from(`${user.id}:${user.username}:${Date.now()}`).toString('base64');
+    const sessionData = createSession(user.id, user.username);
 
     res.cookie('pulsehub_session', sessionData, {
       httpOnly: true,
-      secure: false,        // Set true in production (HTTPS)
+      secure: process.env.NODE_ENV === 'production', // HTTPS only in production
       sameSite: 'lax',
-      maxAge: 8 * 60 * 60 * 1000, // 8 hours
+      maxAge: SESSION_MAX_AGE_MS,
     });
 
     return res.json({ success: true, username: user.username });
